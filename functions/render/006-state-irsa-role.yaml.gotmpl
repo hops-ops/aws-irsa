@@ -21,6 +21,7 @@
 {{- $role := dict
   "name" $eff.role.name
   "externalName" $eff.role.externalName
+  "forProvider" $eff.role.forProvider
   "assumeRolePolicy" ($assumeRolePolicy | toJson)
   "ready" $state.observed.role.ready
 }}

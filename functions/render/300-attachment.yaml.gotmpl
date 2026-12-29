@@ -5,6 +5,7 @@ metadata:
   name: {{ $state.irsa.attachment.name }}
   annotations:
     {{ setResourceNameAnnotation "attachment" }}
+    crossplane.io/external-name: {{ $state.irsa.attachment.externalName | toJson }}
   labels: {{ $state.irsa.labels | toJson }}
 spec:
   managementPolicies: {{ $state.irsa.managementPolicies | toJson }}

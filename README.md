@@ -190,6 +190,43 @@ spec:
     name: legacy-app
 ```
 
+#### Observe only, with zero planned change
+
+To prove an existing role, policy and attachment match before managing them,
+import with `managementPolicies: ["Observe"]` and state what is in AWS today:
+
+- `role.externalName` / `policy.externalName`: the names in AWS. The
+  attachment needs no field: the composition always writes its external name,
+  `<role name>/<policy ARN>`, which is how the provider identifies it.
+- `role.forProvider` / `policy.forProvider`: each key replaces the whole value
+  the composition writes for that key (`assumeRolePolicy`, `path`,
+  `description`, ...). `forProvider.tags` is the complete tag map of that one
+  resource: it replaces `Name`, the `hops.ops.com.ai/*` tags and `spec.tags`.
+  Use `tags: {}` for a resource with no tags. Leave `forProvider` out to keep
+  the composition's values.
+- A policy with a path needs `policy.forProvider.path`: the path is part of
+  the policy ARN.
+
+```yaml
+spec:
+  managementPolicies: ["Observe"]
+  role:
+    externalName: eksctl-legacy-addon-iamserviceaccount-loki-Role1-1A2B3C4D5E6F
+    forProvider:
+      tags:
+        "aws:cloudformation:stack-name": eksctl-legacy-addon-iamserviceaccount-loki
+  policy:
+    externalName: LokiStorage
+    forProvider:
+      path: /teams/platform/
+      tags: {}
+    document: |
+      { ... }
+```
+
+See `examples/irsas/import-observe.yaml`. Only the `aws` partition is supported:
+the OIDC provider and policy ARNs are written as `arn:aws:...`.
+
 ## Using IRSA
 
 Reference the role ARN in your pod's service account annotation:

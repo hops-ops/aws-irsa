@@ -62,7 +62,22 @@ spec:
                     description: Exact policy name to use (bypasses prefix and default naming).
                   externalName:
                     type: string
-                    description: External name of existing IAM policy to import. Leave empty to create new.
+                    description: Name (not ARN) of an existing IAM policy to import. Leave empty to create new. For a policy with a path, also set forProvider.path.
+                  forProvider:
+                    type: object
+                    description: >-
+                      Overrides for the IAM Policy's forProvider. Each key
+                      replaces the whole value the composition writes for that
+                      key. tags is the complete tag map ({} for none): it
+                      replaces the Name and hops.ops.com.ai tags and spec.tags
+                      on this resource. path is also used for the policy ARN in
+                      the attachment's external name.
+                    x-kubernetes-preserve-unknown-fields: true
+                    properties:
+                      tags:
+                        type: object
+                        additionalProperties:
+                          type: string
                 required:
                 - document
               providerConfigRef:
@@ -88,7 +103,21 @@ spec:
                     description: Exact role name to use (bypasses prefix and default naming).
                   externalName:
                     type: string
-                    description: External name of existing IAM role to import. Leave empty to create new.
+                    description: Name (not ARN) of an existing IAM role to import. Leave empty to create new.
+                  forProvider:
+                    type: object
+                    description: >-
+                      Overrides for the IAM Role's forProvider. Each key
+                      replaces the whole value the composition writes for that
+                      key. tags is the complete tag map ({} for none): it
+                      replaces the Name and hops.ops.com.ai tags and spec.tags
+                      on this resource.
+                    x-kubernetes-preserve-unknown-fields: true
+                    properties:
+                      tags:
+                        type: object
+                        additionalProperties:
+                          type: string
               serviceAccount:
                 type: object
                 description: Kubernetes service account that will assume the IAM role.

@@ -24,6 +24,7 @@
 {{- $roleNamePrefix := $role.namePrefix | default "" }}
 {{- $roleNameOverride := $role.nameOverride | default "" }}
 {{- $roleExternalName := $role.externalName | default "" }}
+{{- $roleForProvider := $role.forProvider | default dict }}
 
 {{- /* Policy configuration */ -}}
 {{- $policy := $spec.policy | default dict }}
@@ -31,6 +32,7 @@
 {{- $policyNamePrefix := $policy.namePrefix | default "" }}
 {{- $policyNameOverride := $policy.nameOverride | default "" }}
 {{- $policyExternalName := $policy.externalName | default "" }}
+{{- $policyForProvider := $policy.forProvider | default dict }}
 
 {{- /* Service account */ -}}
 {{- $serviceAccount := $spec.serviceAccount | default dict }}
@@ -46,6 +48,17 @@
 {{- $roleName := $roleNameOverride | default $roleNameDefault }}
 {{- $policyName := $policyNameOverride | default $policyNameDefault }}
 {{- $attachmentName := $baseName }}
+
+{{- /*
+  The provider identifies a RolePolicyAttachment as <role name>/<policy ARN> and
+  AWS assigns it nothing, so the composition states it: an Observe-only import
+  finds the attachment by it. The names are the ones in AWS (the external name
+  when one is given), and the policy ARN carries the policy's path.
+*/ -}}
+{{- $roleAwsName := $roleExternalName | default $roleName }}
+{{- $policyAwsName := $policyExternalName | default $policyName }}
+{{- $policyArn := printf "arn:aws:iam::%s:policy%s%s" $accountId ($policyForProvider.path | default "/") $policyAwsName }}
+{{- $attachmentExternalName := printf "%s/%s" $roleAwsName $policyArn }}
 
 {{- /* Default labels/tags: managed=true + <kind>=<name> */ -}}
 {{- $defaults := dict
@@ -76,6 +89,7 @@
         "namePrefix" $roleNamePrefix
         "nameOverride" $roleNameOverride
         "externalName" $roleExternalName
+        "forProvider" $roleForProvider
       )
       "policy" (dict
         "name" $policyName
@@ -83,9 +97,11 @@
         "namePrefix" $policyNamePrefix
         "nameOverride" $policyNameOverride
         "externalName" $policyExternalName
+        "forProvider" $policyForProvider
       )
       "attachment" (dict
         "name" $attachmentName
+        "externalName" $attachmentExternalName
       )
       "serviceAccount" (dict
         "name" $saName
