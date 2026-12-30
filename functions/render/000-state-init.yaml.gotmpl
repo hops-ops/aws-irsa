@@ -28,6 +28,10 @@
 
 {{- /* Policy configuration */ -}}
 {{- $policy := $spec.policy | default dict }}
+{{- $policyEnabled := true }}
+{{- if hasKey $policy "enabled" }}
+  {{- $policyEnabled = $policy.enabled }}
+{{- end }}
 {{- $policyDocument := $policy.document | default "" }}
 {{- $policyNamePrefix := $policy.namePrefix | default "" }}
 {{- $policyNameOverride := $policy.nameOverride | default "" }}
@@ -92,6 +96,7 @@
         "forProvider" $roleForProvider
       )
       "policy" (dict
+        "enabled" $policyEnabled
         "name" $policyName
         "document" $policyDocument
         "namePrefix" $policyNamePrefix

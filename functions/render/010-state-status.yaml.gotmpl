@@ -1,7 +1,8 @@
 {{- $obs := $state.observed }}
 
 {{- /* Compute overall readiness - all resources must be ready */ -}}
-{{- $ready := and $obs.role.ready $obs.policy.ready $obs.attachment.ready }}
+{{- $policyReady := or (not $state.irsa.policy.enabled) (and $obs.policy.ready $obs.attachment.ready) }}
+{{- $ready := and $obs.role.ready $policyReady }}
 
 {{- /* Set $state.status - typed fields only */ -}}
 {{- $state = set $state "status" (dict

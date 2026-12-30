@@ -50,10 +50,20 @@ spec:
               policy:
                 type: object
                 description: IAM policy configuration for the IRSA role.
+                x-kubernetes-validations:
+                  - rule: "has(self.document) || (has(self.enabled) && !self.enabled)"
+                    message: "policy.document is required unless policy.enabled is false"
                 properties:
+                  enabled:
+                    type: boolean
+                    description: >-
+                      Whether to create a policy and attach it to the role.
+                      Defaults to true. Set to false for a role that has only
+                      policies that exist already: list their ARNs in
+                      role.forProvider.managedPolicyArns.
                   document:
                     type: string
-                    description: The IAM policy document (JSON string).
+                    description: The IAM policy document (JSON string). Required unless enabled is false.
                   namePrefix:
                     type: string
                     description: Prefix to prepend to the default policy name.
@@ -78,8 +88,6 @@ spec:
                         type: object
                         additionalProperties:
                           type: string
-                required:
-                - document
               providerConfigRef:
                 type: object
                 description: Reference to the AWS ProviderConfig.

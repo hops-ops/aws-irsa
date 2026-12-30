@@ -1,3 +1,4 @@
+{{- if $state.irsa.policy.enabled }}
 ---
 apiVersion: iam.aws.m.upbound.io/v1beta1
 kind: RolePolicyAttachment
@@ -66,4 +67,5 @@ spec:
     kind: RolePolicyAttachment
     resourceRef:
       name: {{ $state.irsa.attachment.name }}
+{{- end }}
 {{- end }}

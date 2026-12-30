@@ -224,7 +224,31 @@ spec:
       { ... }
 ```
 
-See `examples/irsas/import-observe.yaml`. Only the `aws` partition is supported:
+See `examples/irsas/import-observe.yaml`.
+
+#### A role with only existing policies
+
+A role that has AWS managed policies, or policies something else owns, needs no
+policy of its own. Set `policy.enabled: false` and list what is attached:
+
+```yaml
+spec:
+  role:
+    externalName: eksctl-legacy-addon-aws-ebs-csi-driver-Role1-1A2B3C4D5E6F
+    forProvider:
+      managedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy
+  policy:
+    enabled: false
+```
+
+Only the role is composed then, and `status.policy` and `status.attachment` are
+empty. `managedPolicyArns` is exclusive: once the role is managed, a policy
+that is attached to it and not listed is detached. The same works for a new
+role. Setting `enabled: false` on an IRSA that has created its policy deletes
+that policy and its attachment.
+
+See `examples/irsas/import-observe-managed-policies.yaml`. Only the `aws` partition is supported:
 the OIDC provider and policy ARNs are written as `arn:aws:...`.
 
 ## Using IRSA
@@ -283,6 +307,8 @@ This XRD creates:
 - **IAM Policy** - Contains the permissions you define
 - **RolePolicyAttachment** - Links the policy to the role
 - **Usage** (2x) - Deletion protection for Role and Policy
+
+With `policy.enabled: false` it creates the role alone.
 
 ## Development
 

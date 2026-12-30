@@ -5,7 +5,8 @@ import models.io.upbound.dev.meta.v1alpha1 as metav1alpha1
 #   - the RolePolicyAttachment carries the external name the provider
 #     identifies it by, <role name>/<policy ARN>;
 #   - role.forProvider and policy.forProvider replace what the composition
-#     writes, key by key (tags: the whole tag map).
+#     writes, key by key (tags: the whole tag map);
+#   - policy.enabled false leaves the role alone.
 #
 # assertResources compares maps as subsets, so every exact tag map is
 # asserted together with its size: "(length(tags))".
@@ -65,6 +66,44 @@ _attachment = lambda externalName: str -> any {
             annotations = {"crossplane.io/external-name" = externalName}
         }
         spec.managementPolicies = ["Observe"]
+    }
+}
+
+# The status of an IRSA whose role is there, and of the others what is given.
+_status = lambda name: str, policy: {str:}, status: {str:} -> any {
+    metav1alpha1.CompositionTest {
+        metadata.name = name
+        spec = {
+            compositionPath = "apis/irsas/composition.yaml"
+            xrdPath = "apis/irsas/definition.yaml"
+            timeoutSeconds = 120
+            validate = False
+            xr = {
+                apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                kind = "IRSA"
+                metadata = {name = "loki", namespace = "default"}
+                spec = _spec({policy = policy})
+            }
+            observedResources = [{
+                apiVersion = _role
+                kind = "Role"
+                metadata = {
+                    name = "prod-loki"
+                    namespace = "default"
+                    annotations = {"crossplane.io/composition-resource-name" = "role"}
+                }
+                status = {
+                    atProvider = {arn = "arn:aws:iam::123456789012:role/prod-loki", name = "prod-loki"}
+                    conditions = [{type = "Ready", status = "True", reason = "Available", lastTransitionTime = "2026-01-01T00:00:00Z"}]
+                }
+            }]
+            assertResources = [{
+                apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                kind = "IRSA"
+                metadata.name = "loki"
+                status = status
+            }]
+        }
     }
 }
 
@@ -227,6 +266,58 @@ _items = [
             }
         }
     ])
+
+    # A role with only policies that exist already: the role states them, and
+    # there is no policy and no attachment to import.
+    _test("import-role-without-own-policy", _spec({
+        managementPolicies = ["Observe"]
+        role = {
+            externalName = "eksctl-prod-addon-loki-Role1-ABCDEF"
+            forProvider.managedPolicyArns = ["arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"]
+        }
+        policy.enabled = False
+    }), [
+        {
+            apiVersion = _role
+            kind = "Role"
+            metadata = {
+                name = "prod-loki"
+                annotations = {"crossplane.io/external-name" = "eksctl-prod-addon-loki-Role1-ABCDEF"}
+            }
+            spec.forProvider.managedPolicyArns = ["arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"]
+        }
+        {
+            apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+            kind = "IRSA"
+            metadata.name = "loki"
+            spec.crossplane = {"(length(resourceRefs))" = 1}
+        }
+    ])
+
+    # Said out loud, true is what leaving it out is.
+    _test("policy-enabled-true-renders-the-policy", _spec({
+        managementPolicies = ["Observe"]
+        policy = {enabled = True, document = _policy_document}
+    }), [
+        _attachment("prod-loki/arn:aws:iam::123456789012:policy/prod-loki")
+        {
+            apiVersion = _role
+            kind = "Policy"
+            metadata.name = "prod-loki"
+        }
+    ])
+
+    # Ready waits for the policy and its attachment, when there are any.
+    _status("ready-without-own-policy", {enabled = False}, {
+        ready = True
+        role = {arn = "arn:aws:iam::123456789012:role/prod-loki", name = "prod-loki"}
+        policy = {arn = "", name = ""}
+        attachment.id = ""
+    })
+    _status("not-ready-before-own-policy", {document = _policy_document}, {
+        ready = False
+        role.arn = "arn:aws:iam::123456789012:role/prod-loki"
+    })
 ]
 
 items = _items

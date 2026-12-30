@@ -1,0 +1,34 @@
+# Observe an existing IRSA role that has only policies made elsewhere: AWS
+# managed ones, and one of the account that something else owns.
+#
+# - policy.enabled false: the composition has no policy of its own to create
+#   or attach, so it renders the role alone.
+# - role.forProvider.managedPolicyArns lists every policy attached to the role.
+#   Once the role is managed the list is exclusive: a policy that is attached
+#   to it and not listed is detached.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: IRSA
+metadata:
+  name: ebs-csi
+  namespace: example-env
+spec:
+  managementPolicies: ["Observe"]
+  clusterName: legacy
+  providerConfigRef:
+    name: workloads
+    kind: ProviderConfig
+  accountId: "123456789012"
+  oidc: oidc.eks.us-west-2.amazonaws.com/id/EXAMPLE1234567890
+  serviceAccount:
+    namespace: kube-system
+    name: ebs-csi-controller-sa
+  role:
+    externalName: eksctl-legacy-addon-aws-ebs-csi-driver-Role1-1A2B3C4D5E6F
+    forProvider:
+      managedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy
+        - arn:aws:iam::123456789012:policy/shared/ebs-key-usage
+      tags:
+        "alpha.eksctl.io/cluster-name": legacy
+  policy:
+    enabled: false

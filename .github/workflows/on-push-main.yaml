@@ -31,7 +31,8 @@ jobs:
           { "example": "examples/irsas/standard.yaml" },
           { "example": "examples/irsas/standard.yaml", "observed_resources": "examples/test/mocks/observed-resources/standard/steps/1/" },
           { "example": "examples/irsas/standard.yaml", "observed_resources": "examples/test/mocks/observed-resources/standard/steps/2/" },
-          { "example": "examples/irsas/import-observe.yaml" }
+          { "example": "examples/irsas/import-observe.yaml" },
+          { "example": "examples/irsas/import-observe-managed-policies.yaml" }
         ]
       api_path: apis/irsas
       error_on_missing_schemas: true

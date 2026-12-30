@@ -2,6 +2,7 @@
 
 {{- /* Set irsa.policy slice */ -}}
 {{- $policy := dict
+  "enabled" $eff.policy.enabled
   "name" $eff.policy.name
   "document" $eff.policy.document
   "externalName" $eff.policy.externalName
