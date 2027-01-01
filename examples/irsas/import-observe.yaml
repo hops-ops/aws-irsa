@@ -1,0 +1,48 @@
+# Observe an existing IRSA role, policy and attachment without changing them.
+#
+# - managementPolicies ["Observe"]: nothing is created, updated or deleted.
+# - role.externalName and policy.externalName are the names in AWS. The
+#   attachment needs none: the composition writes <role name>/<policy ARN>.
+# - forProvider states what the resource looks like today wherever that is
+#   not what the composition would write. tags is the whole tag map of that
+#   one resource and replaces Name, hops.ops.com.ai/* and spec.tags.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: IRSA
+metadata:
+  name: loki
+  namespace: example-env
+spec:
+  managementPolicies: ["Observe"]
+  clusterName: legacy
+  providerConfigRef:
+    name: workloads
+    kind: ProviderConfig
+  accountId: "123456789012"
+  oidc: oidc.eks.us-west-2.amazonaws.com/id/EXAMPLE1234567890
+  serviceAccount:
+    namespace: loki
+    name: loki
+  role:
+    externalName: eksctl-legacy-addon-iamserviceaccount-loki-Role1-1A2B3C4D5E6F
+    forProvider:
+      tags:
+        "alpha.eksctl.io/cluster-name": legacy
+        "aws:cloudformation:stack-name": eksctl-legacy-addon-iamserviceaccount-loki
+  policy:
+    externalName: LokiStorage
+    forProvider:
+      path: /teams/platform/
+      description: "Loki: chunks and ruler buckets"
+      tags: {}
+    document: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "LokiStorage",
+            "Effect": "Allow",
+            "Action": ["s3:ListBucket", "s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+            "Resource": ["arn:aws:s3:::example-loki-chunks", "arn:aws:s3:::example-loki-chunks/*"]
+          }
+        ]
+      }

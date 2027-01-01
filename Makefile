@@ -15,7 +15,9 @@ EXAMPLES := \
     examples/irsas/minimal.yaml:: \
     examples/irsas/standard.yaml:: \
     examples/irsas/standard.yaml::examples/test/mocks/observed-resources/standard/steps/1/ \
-    examples/irsas/standard.yaml::examples/test/mocks/observed-resources/standard/steps/2/
+    examples/irsas/standard.yaml::examples/test/mocks/observed-resources/standard/steps/2/ \
+    examples/irsas/import-observe.yaml:: \
+    examples/irsas/import-observe-managed-policies.yaml::
 
 clean:
 	rm -rf _output

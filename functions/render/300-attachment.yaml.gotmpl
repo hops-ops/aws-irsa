@@ -1,3 +1,4 @@
+{{- if $state.irsa.policy.enabled }}
 ---
 apiVersion: iam.aws.m.upbound.io/v1beta1
 kind: RolePolicyAttachment
@@ -5,6 +6,7 @@ metadata:
   name: {{ $state.irsa.attachment.name }}
   annotations:
     {{ setResourceNameAnnotation "attachment" }}
+    crossplane.io/external-name: {{ $state.irsa.attachment.externalName | toJson }}
   labels: {{ $state.irsa.labels | toJson }}
 spec:
   managementPolicies: {{ $state.irsa.managementPolicies | toJson }}
@@ -65,4 +67,5 @@ spec:
     kind: RolePolicyAttachment
     resourceRef:
       name: {{ $state.irsa.attachment.name }}
+{{- end }}
 {{- end }}

@@ -3,6 +3,7 @@
 {{- /* Set irsa.attachment slice */ -}}
 {{- $attachment := dict
   "name" $eff.attachment.name
+  "externalName" $eff.attachment.externalName
   "ready" $state.observed.attachment.ready
 }}
 {{- $state = set $state "irsa" (merge $state.irsa (dict "attachment" $attachment)) }}

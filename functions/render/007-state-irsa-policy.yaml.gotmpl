@@ -2,9 +2,11 @@
 
 {{- /* Set irsa.policy slice */ -}}
 {{- $policy := dict
+  "enabled" $eff.policy.enabled
   "name" $eff.policy.name
   "document" $eff.policy.document
   "externalName" $eff.policy.externalName
+  "forProvider" $eff.policy.forProvider
   "ready" $state.observed.policy.ready
 }}
 {{- $state = set $state "irsa" (merge $state.irsa (dict "policy" $policy)) }}

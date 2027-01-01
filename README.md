@@ -190,6 +190,67 @@ spec:
     name: legacy-app
 ```
 
+#### Observe only, with zero planned change
+
+To prove an existing role, policy and attachment match before managing them,
+import with `managementPolicies: ["Observe"]` and state what is in AWS today:
+
+- `role.externalName` / `policy.externalName`: the names in AWS. The
+  attachment needs no field: the composition always writes its external name,
+  `<role name>/<policy ARN>`, which is how the provider identifies it.
+- `role.forProvider` / `policy.forProvider`: each key replaces the whole value
+  the composition writes for that key (`assumeRolePolicy`, `path`,
+  `description`, ...). `forProvider.tags` is the complete tag map of that one
+  resource: it replaces `Name`, the `hops.ops.com.ai/*` tags and `spec.tags`.
+  Use `tags: {}` for a resource with no tags. Leave `forProvider` out to keep
+  the composition's values.
+- A policy with a path needs `policy.forProvider.path`: the path is part of
+  the policy ARN.
+
+```yaml
+spec:
+  managementPolicies: ["Observe"]
+  role:
+    externalName: eksctl-legacy-addon-iamserviceaccount-loki-Role1-1A2B3C4D5E6F
+    forProvider:
+      tags:
+        "aws:cloudformation:stack-name": eksctl-legacy-addon-iamserviceaccount-loki
+  policy:
+    externalName: LokiStorage
+    forProvider:
+      path: /teams/platform/
+      tags: {}
+    document: |
+      { ... }
+```
+
+See `examples/irsas/import-observe.yaml`.
+
+#### A role with only existing policies
+
+A role that has AWS managed policies, or policies something else owns, needs no
+policy of its own. Set `policy.enabled: false` and list what is attached:
+
+```yaml
+spec:
+  role:
+    externalName: eksctl-legacy-addon-aws-ebs-csi-driver-Role1-1A2B3C4D5E6F
+    forProvider:
+      managedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy
+  policy:
+    enabled: false
+```
+
+Only the role is composed then, and `status.policy` and `status.attachment` are
+empty. `managedPolicyArns` is exclusive: once the role is managed, a policy
+that is attached to it and not listed is detached. The same works for a new
+role. Setting `enabled: false` on an IRSA that has created its policy deletes
+that policy and its attachment.
+
+See `examples/irsas/import-observe-managed-policies.yaml`. Only the `aws` partition is supported:
+the OIDC provider and policy ARNs are written as `arn:aws:...`.
+
 ## Using IRSA
 
 Reference the role ARN in your pod's service account annotation:
@@ -246,6 +307,8 @@ This XRD creates:
 - **IAM Policy** - Contains the permissions you define
 - **RolePolicyAttachment** - Links the policy to the role
 - **Usage** (2x) - Deletion protection for Role and Policy
+
+With `policy.enabled: false` it creates the role alone.
 
 ## Development
 

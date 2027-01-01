@@ -1,3 +1,4 @@
+{{- if $state.irsa.policy.enabled }}
 ---
 apiVersion: iam.aws.m.upbound.io/v1beta1
 kind: Policy
@@ -15,6 +16,11 @@ spec:
     policy: |
       {{- $state.irsa.policy.document | nindent 6 }}
     tags: {{ merge (dict "Name" $state.irsa.policy.name) $state.irsa.tags | toJson }}
+    {{- /* policy.forProvider: each key replaces the whole value written above. */}}
+    {{- range $key, $value := $state.irsa.policy.forProvider }}
+    {{ $key | toJson }}: {{ $value | toJson }}
+    {{- end }}
   providerConfigRef:
     name: {{ $state.irsa.providerConfig.name }}
     kind: {{ $state.irsa.providerConfig.kind }}
+{{- end }}
